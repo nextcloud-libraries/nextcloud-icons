@@ -55,21 +55,23 @@ async function generateBundle(suffix: string, variantSuffix: string, variantEntr
 	const dir = opendirSync(symbolsDir)
 	let entry: Dirent<string> | null
 	while(entry = await dir.read()) {
-		const symbolPath = join(symbolsDir, entry.name, `${entry.name}${suffix}.svg`)
+		// keep a constant reference as the narrowing of `entry` is lost in callbacks
+		const name = entry.name
+		const symbolPath = join(symbolsDir, name, `${name}${suffix}.svg`)
 		if (entry.isDirectory() && existsSync(symbolPath)) {
-			if (entry.name in variantEntries) {
-				const variantPath = join(symbolsDir, entry.name, `${entry.name}${variantSuffix}.svg`)
+			if (name in variantEntries) {
+				const variantPath = join(symbolsDir, name, `${name}${variantSuffix}.svg`)
 				if (existsSync(variantPath)) {
-					spriter.add(`i-${variantEntries[entry.name]}.svg`, null, readFileSync(variantPath, 'utf-8'))
-					icons.push(variantEntries[entry.name])
-					logSprite(entry.name, variantEntries[entry.name])
+					spriter.add(`i-${variantEntries[name]}.svg`, null, readFileSync(variantPath, 'utf-8'))
+					icons.push(variantEntries[name])
+					logSprite(name, variantEntries[name])
 				}
 			}
 
-			if (ignoredIcons.every((regex) => !regex.test(entry.name))) {
-				spriter.add(`i-${entry.name}.svg`, null, readFileSync(symbolPath, 'utf-8'))
-				icons.push(entry.name)
-				logSprite(entry.name)
+			if (ignoredIcons.every((regex) => !regex.test(name))) {
+				spriter.add(`i-${name}.svg`, null, readFileSync(symbolPath, 'utf-8'))
+				icons.push(name)
+				logSprite(name)
 			}
 		}
 	}
@@ -167,9 +169,10 @@ async function generateMetadata() {
 	const availableTags = (metadata as { icons: any[] }).icons
 		.filter((icon) => !icon.unsupported_families.includes("Material Symbols"))
 
+	const customTags: Record<string, string[]> = customVariantMappings.tags
 	const data = icons.map((icon) => {
-		if (icon in customVariantMappings.tags) {
-			return [icon, customVariantMappings.tags[icon]]
+		if (icon in customTags) {
+			return [icon, customTags[icon]]
 		}
 		const tags = availableTags.find((availableIcon) => availableIcon.name === icon)?.tags ?? icon.split('_')
 		return [icon, tags]
