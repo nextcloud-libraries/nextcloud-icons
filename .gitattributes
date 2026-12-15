@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: CC0-1.0
+
+# Vendored upstream Material Symbols (updated via `npm run update`):
+# collapse in GitHub diffs and exclude from language statistics
+symbols/** linguist-vendored linguist-generated

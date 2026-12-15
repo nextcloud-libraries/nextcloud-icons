@@ -5,13 +5,15 @@
 
 import { spawn } from 'node:child_process'
 import { Dirent, existsSync, opendirSync } from 'node:fs'
-import { cp, mkdir, rm } from 'node:fs/promises'
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 
 const MS_VARIANT = 'materialsymbolsoutlined'
 const MS_REPO = 'https://github.com/google/material-design-icons.git'
 const MS_SUFFIXES = ['_20px', '_fill1_20px']
+// Same source as upstream's update/update_symbols.py
+const MS_METADATA_URL = 'https://fonts.google.com/metadata/icons?incomplete=1'
 
 const temporaryDir = resolve(import.meta.dirname, '../_temporary')
 const symbolsDir = resolve(import.meta.dirname, '../symbols')
@@ -23,11 +25,15 @@ async function main() {
 		console.error('- 🧹 Cleanup temporary directory...')
 		await cleanup()
 		console.error('  |- ✅ Done')
+		console.error('- ⬇️  Fetching upstream metadata...')
+		const metadata = await fetchMetadata()
+		console.error('  |- ✅ Done')
 		console.error('- ⬇️  Cloning upstream repository...')
 		await cloneUpstream()
 		console.error('  |- ✅ Done')
 		console.error('- Updating symbols...')
 		await updateSymbols()
+		await writeFile(join(symbolsDir, 'metadata.json'), JSON.stringify(metadata, null, 2) + '\n')
 		console.error('  |- ✅ Done')
 	} catch (error) {
 		console.error('  |- ❌ Failed')
@@ -38,7 +44,7 @@ async function main() {
 
 async function updateSymbols() {
 	console.error('  |- 🧹 Removing old symbols...')
-	await rm(symbolsDir, { recursive: true })
+	await rm(symbolsDir, { recursive: true, force: true })
 	await mkdir(symbolsDir)
 
 	const promises = []
@@ -70,6 +76,24 @@ async function updateSymbols() {
 		clearInterval(interval)
 		process.stderr.write("\n"); // end the line
 	}
+}
+
+/**
+ * Fetch the icon metadata (tags, categories, ...) used by the build to generate the search tags.
+ */
+async function fetchMetadata() {
+	const response = await fetch(MS_METADATA_URL)
+	if (!response.ok) {
+		throw new Error(`Fetching metadata failed: ${response.status} ${response.statusText}`)
+	}
+
+	// The response starts with an anti-JSON-hijacking prefix: )]}'
+	const text = await response.text()
+	const { families, icons } = JSON.parse(text.slice(text.indexOf('{')))
+	if (!Array.isArray(icons) || icons.length === 0) {
+		throw new Error('Fetched metadata contains no icons')
+	}
+	return { families, icons }
 }
 
 async function cleanup() {
