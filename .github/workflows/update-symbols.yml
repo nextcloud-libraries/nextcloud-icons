@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: CC0-1.0
+
+name: Update Material Symbols
+
+on:
+  workflow_dispatch:
+  schedule:
+    # At 03:00 on the first day of every month
+    - cron: '0 3 1 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ${{ fromJSON(vars.RUNS_ON_UBUNTU_LATEST || '"ubuntu-latest"') }}
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read package.json
+        uses: nextcloud-libraries/parse-package-engines-action@39fcc545a815c353dd0a3fd8fd2ef6e59fd02b92 # v0.2.0
+        id: versions
+
+      - name: Set up node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.versions.outputs.node-version }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Update symbols
+        run: npm run update
+
+      # Make sure the updated symbols still build, the build output itself is not committed
+      - name: Build
+        run: npm run build
+
+      - name: Summarize changes
+        id: summary
+        run: |
+          git ls-tree -d --name-only HEAD symbols/ | sed 's|^symbols/||' | sort > "$RUNNER_TEMP/before.txt"
+          find symbols -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort > "$RUNNER_TEMP/after.txt"
+          added=$(comm -13 "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt" | sed 's/^/- `/;s/$/`/')
+          removed=$(comm -23 "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt" | sed 's/^/- `/;s/$/`/')
+          {
+            echo 'markdown<<EOF_SUMMARY'
+            echo 'Monthly update of the upstream [Material Symbols](https://github.com/google/material-design-icons) via `npm run update`.'
+            echo
+            echo 'Icon names are an API contract: removed or renamed icons need an alias in `build/custom-mapping.json` (or a major release).'
+            echo 'Unwanted new icons can be excluded via `ignored` in `build/custom-mapping.json`.'
+            echo
+            echo "### Removed icons"
+            echo "${removed:-None}"
+            echo
+            echo "### Added icons"
+            echo "${added:-None}"
+            echo 'EOF_SUMMARY'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.COMMAND_BOT_PAT }}
+          add-paths: symbols
+          commit-message: 'chore: update Material Symbols'
+          committer: GitHub <noreply@github.com>
+          author: nextcloud-command <nextcloud-command@users.noreply.github.com>
+          signoff: true
+          branch: automated/noid/main-update-material-symbols
+          delete-branch: true
+          title: 'chore: update Material Symbols'
+          body: ${{ steps.summary.outputs.markdown }}
+          labels: |
+            dependencies
+            3. to review
