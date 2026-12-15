@@ -15,7 +15,8 @@
 	"ignored": [
 		"_android_",
 		"android_",
-		"\\d+mp"
+		"\\d+mp",
+		"youtube_"
 	],
 
 	"$comment4": "Previous icon names that keep working, the key is the old name, the value the current icon name.",
