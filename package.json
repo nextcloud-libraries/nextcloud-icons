@@ -36,12 +36,12 @@
     "update": "node build/update.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.10.13",
+    "@types/node": "^26.6.12",
     "@types/svg-sprite": "^0.0.39",
     "svg-sprite": "^2.0.4",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   },
   "engines": {
-    "node": "^24"
+    "node": "^24.0.0 || >= 26.0.0"
   }
 }
