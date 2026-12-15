@@ -53,9 +53,7 @@ async function updateSymbols() {
 
 	console.error('  |- Start moving files...')
 	const interval = setInterval(() => {
-		process.stderr.clearLine(0)
-		process.stderr.cursorTo(0)
-		process.stderr.write(`  |- 🚚 Updating symbols (${promises.length})...`)
+		writeProgress(`  |- 🚚 Updating symbols (${promises.length})...`)
 	})
 	while(entry = await dir.read()) {
 		if (!entry.isDirectory()) {
@@ -139,13 +137,26 @@ function createLoadingSpinner(message: string) {
 	let progress = 0
 	return setInterval(() => {
 		progress = (progress + 1) % 4
-		process.stderr.clearLine(0)
-		process.stderr.cursorTo(0)
-		process.stderr.write('  |- ' + [
+		writeProgress('  |- ' + [
 			'-',
 			'\\',
 			'|',
 			'/',
 		][progress] + ' ' + message)
 	}, 200)
+}
+
+/**
+ * Overwrite the current line with a progress message.
+ * Only on a terminal, without one (e.g. in CI) clearLine and cursorTo do not exist.
+ *
+ * @param message - The progress message
+ */
+function writeProgress(message: string) {
+	if (!process.stderr.isTTY) {
+		return
+	}
+	process.stderr.clearLine(0)
+	process.stderr.cursorTo(0)
+	process.stderr.write(message)
 }
