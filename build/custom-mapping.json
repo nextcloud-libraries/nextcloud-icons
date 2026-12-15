@@ -1,0 +1,23 @@
+{
+	"$comment": "The value is the final icon name, the key is the variant icon name.",
+	"variants": {
+		"star": "star_filled",
+		"star_rate": "star_rate_filled"
+	},
+
+	"$comment2": "Override tags for some icons (or add missing).",
+	"tags": {
+		"star_filled": ["favorite", "important", "star", "filled"],
+		"star_rate_filled": ["favorite",  "important", "star", "filled", "rating"]
+	},
+	
+	"$comment3": "Regex of ignored icon names.",
+	"ignored": [
+		"_android_",
+		"android_",
+		"\\d+mp"
+	],
+
+	"$comment4": "Previous icon names that keep working, the key is the old name, the value the current icon name.",
+	"aliases": {}
+}

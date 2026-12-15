@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: CC0-1.0
+
+/_temporary
+
+node_modules
+
+# build output
+/aliases.json
+/dist
+/icons
+/metadata.json

@@ -1,0 +1,47 @@
+{
+  "name": "@nextcloud/icons",
+  "version": "0.1.0",
+  "description": "Nextcloud icon set based on Material Symbols",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nextcloud-libraries/nextcloud-icons.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./names": {
+      "types": "./dist/names.d.ts",
+      "default": "./dist/names.js"
+    },
+    "./icons/*.svg": "./icons/*.svg",
+    "./aliases.json": "./aliases.json",
+    "./metadata.json": "./metadata.json",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "aliases.json",
+    "dist",
+    "icons",
+    "metadata.json"
+  ],
+  "scripts": {
+    "build": "node build/create.ts",
+    "prepack": "npm run build",
+    "update": "node build/update.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.13",
+    "@types/svg-sprite": "^0.0.39",
+    "svg-sprite": "^2.0.4",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": "^24"
+  }
+}
