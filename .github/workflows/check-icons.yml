@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: CC0-1.0
+
+name: Icon names
+
+on:
+  pull_request:
+    # labeled / unlabeled to re-run the check when the `breaking` label changes
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: icon-names-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ${{ fromJSON(vars.RUNS_ON_UBUNTU_LATEST || '"ubuntu-latest"') }}
+
+    name: Build and check icon names
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .base
+
+      - name: Read package.json
+        uses: nextcloud-libraries/parse-package-engines-action@39fcc545a815c353dd0a3fd8fd2ef6e59fd02b92 # v0.2.0
+        id: versions
+
+      - name: Set up node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.versions.outputs.node-version }}
+
+      - name: Build base branch
+        working-directory: .base
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
+      # Icon names are an API contract, removing one without alias is a breaking change.
+      # Intentional breaking changes are allowed with the `breaking` label.
+      - name: Check icon names
+        env:
+          STRICT: ${{ !contains(github.event.pull_request.labels.*.name, 'breaking') && '--strict' || '' }}
+        run: node build/check-names.ts .base $STRICT --markdown "$GITHUB_STEP_SUMMARY"
